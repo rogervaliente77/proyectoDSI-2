@@ -97,10 +97,9 @@ module Admin
     end
 
     # Autorizar devolución: ajusta inventarios (normal vs defectuoso) y crea kardex
+    # Autorizar devolución: ajusta inventarios (normal vs defectuoso), crea kardex y registra movimiento de caja
     def autorizar_devolucion
       if !@devolucion.is_authorized
-        @devolucion.authorized_at = Time.current
-
         @devolucion.sale_devolucion_detalle.each do |detalle|
           qty = detalle["cantidad"].to_i
           next if qty <= 0
@@ -136,7 +135,7 @@ module Admin
 
           # 3. Registrar en el Kardex (ProductHistory)
           concepto = "Ingreso por devolución (#{condicion == 'defectuoso' ? 'Producto Defectuoso' : 'Buen Estado'}) - Orden #{@devolucion.sale&.code}"
-          
+
           ProductHistory.create!(
             product_id: product.id,
             name: product.name,
@@ -162,16 +161,22 @@ module Admin
           sale.update_status_with_log(sale.status, current_user.id, comment, sale.payment_status)
         end
 
+        # 5. Marcar como autorizada y guardar antes de registrar el movimiento de caja
         @devolucion.is_authorized = true
         @devolucion.authorized_at = Time.current
-        notice_msg = "Devolución autorizada correctamente. Inventario y Kardex actualizados."
+        @devolucion.save!
+
+        registrar_movimiento_caja_devolucion(@devolucion)
+
+        notice_msg = "Devolución autorizada correctamente. Inventario, Kardex y movimiento de caja actualizados."
       else
         @devolucion.is_authorized = false
         @devolucion.authorized_at = nil
+        @devolucion.save!
+
         notice_msg = "Devolución marcada como no autorizada."
       end
 
-      @devolucion.save
       redirect_to admin_devoluciones_path, notice: notice_msg, status: :see_other
     end
 
@@ -289,6 +294,89 @@ module Admin
         :sale_id,
         sale_devolucion_detalle: [:product_id, :cantidad, :condicion]
       )
+    end
+
+    def registrar_movimiento_caja_devolucion(devolucion)
+      return if HeadMovimientoCaja.where(origen_tipo: 'Devolucion', origen_id: devolucion.id).exists?
+
+      sale = devolucion.sale
+      monto = (devolucion.total_a_devolver || 0.0).to_f
+      condicion = sale&.condicion_tributaria.presence || sale&.tipo_impuesto.presence || 'gravado'
+
+      cliente_db = if devolucion.respond_to?(:client) && devolucion.client_id.present?
+                     devolucion.client
+                   elsif sale&.respond_to?(:client) && sale.client_id.present?
+                     sale.client
+                   end
+
+      comprobante_ref = sale&.code.present? ? "DEV-#{sale.code}" : "DEV-#{devolucion.id.to_s.last(6).upcase}"
+
+      head = HeadMovimientoCaja.new(
+        comprobante_codigo: comprobante_ref,
+        origen_tipo: 'Devolucion',
+        origen_id: devolucion.id,
+        fecha: devolucion.authorized_at || devolucion.fecha_devolucion || Time.current,
+        sucursal_id: devolucion.try(:sucursal_id) || sale&.sucursal_id,
+        caja_id: devolucion.try(:caja_id) || sale&.caja_id,
+        cajero_id: devolucion.try(:cajero_id) || sale&.cajero_id,
+        tipo_documento_dte_id: sale&.tipo_documento_dte_id,
+        user_id: current_user&.id || sale&.user_id,
+        sale_id: devolucion.sale_id,
+        monto_total: monto,
+        client_id: cliente_db&.id || devolucion.try(:client_id) || sale&.try(:client_id),
+        client_name: devolucion.client_name.presence || sale&.client_name || cliente_db&.try(:name),
+        tipo_documento_cliente: cliente_db&.try(:tipo_documento_id),
+        num_documento_cliente: cliente_db&.try(:num_documento),
+        nrc_cliente: cliente_db&.try(:nrc),
+        email_cliente: cliente_db&.try(:email),
+        telefono_cliente: cliente_db&.try(:telefono),
+        direccion_cliente: cliente_db&.try(:direccion)
+      )
+
+      case condicion
+      when 'exento'
+        head.total_exento = monto
+      when 'no_sujeta'
+        head.total_no_sujeta = monto
+      else
+        head.total_gravado = monto
+      end
+
+      head.save!
+
+      (devolucion.sale_devolucion_detalle || []).each do |detalle|
+        h_det = detalle.respond_to?(:to_h) ? detalle.to_h : detalle
+        p_id = h_det['product_id'] || h_det[:product_id]
+        next if p_id.blank?
+
+        product = Product.find_by(id: p_id)
+        qty = (h_det['cantidad'] || h_det[:cantidad] || 0).to_f
+        next if qty <= 0
+
+        precio_unit = (h_det['precio_unitario'] || h_det[:precio_unitario] || product&.price || 0).to_f
+        desc_val = (h_det['descuento'] || h_det[:descuento] || 0).to_f
+        precio_con_desc = h_det['precio_con_descuento'] || h_det[:precio_con_descuento]
+
+        subtotal_det = if !precio_con_desc.nil?
+                         (precio_con_desc.to_f * qty).round(2)
+                       else
+                         ((precio_unit - desc_val) * qty).round(2)
+                       end
+
+        tipo_item = product.respond_to?(:tipo_producto) && product.tipo_producto == 'servicio' ? 'servicio' : 'producto'
+
+        DetMovimientoCaja.create!(
+          head_movimiento_caja_id: head.id,
+          product_id: product&.id || p_id,
+          item_nombre: product&.name || 'Producto',
+          tipo_item: tipo_item,
+          cantidad: qty,
+          precio_unitario: precio_unit,
+          descuento: desc_val,
+          condicion_tributaria: condicion,
+          subtotal: subtotal_det
+        )
+      end
     end
 
     def check_pending_devoluciones
