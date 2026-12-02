@@ -122,19 +122,18 @@ module Admin
             returned_at: Time.current
           )
 
-          # 2. Reingreso al Inventario según condición
-          stock_anterior = product.quantity.to_i
-          product.skip_history_callbacks = true
+          # 2. Stock en inventario de devueltos (ReturnedProduct) para este producto y condición
+          total_devuelto_actual = ReturnedProduct.where(product_id: product.id, condicion: condicion).sum(:quantity).to_i
+          devuelto_stock_before = [total_devuelto_actual - qty, 0].max
+          devuelto_current_stock = total_devuelto_actual
 
-          if condicion == "defectuoso"
-            product.defective_quantity = product.defective_quantity.to_i + qty
-          else
-            product.quantity = stock_anterior + qty
-          end
+          # 3. Mantener el stock vendible sin inflar con devoluciones (o ajusta según tu regla)
+          product.skip_history_callbacks = true
+          product.defective_quantity = product.defective_quantity.to_i + qty if condicion == "defectuoso"
           product.save!
 
-          # 3. Registrar en el Kardex (ProductHistory)
-          concepto = "Ingreso por devolución (#{condicion == 'defectuoso' ? 'Producto Defectuoso' : 'Buen Estado'}) - Orden #{@devolucion.sale&.code}"
+          # 4. Registrar en el Kardex (ProductHistory) con respecto al inventario de devueltos
+          concepto = "Ingreso a inventario de devueltos (#{condicion == 'defectuoso' ? 'Producto Defectuoso' : 'Buen Estado'}) - Orden #{@devolucion.sale&.code}"
 
           ProductHistory.create!(
             product_id: product.id,
@@ -144,12 +143,12 @@ module Admin
             quantity: qty,
             price: precio_unitario,
             discount: detalle["descuento"].to_f,
-            cash_in: 0, # No genera flujo de caja de ingreso
+            cash_in: 0,
             sale_id: @devolucion.sale_id,
             movement_type: "1", # 1 = Ingreso
             concepto: concepto,
-            stock_before: stock_anterior,
-            current_stock: product.quantity,
+            stock_before: devuelto_stock_before,
+            current_stock: devuelto_current_stock,
             user_id: current_user.id
           )
         end
