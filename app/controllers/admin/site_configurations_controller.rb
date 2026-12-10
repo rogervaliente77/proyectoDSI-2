@@ -3,17 +3,30 @@ class Admin::SiteConfigurationsController < Admin::ApplicationController
   before_action :set_config
 
   def show
+    # Crea los 3 pasos en la BD si aún no existen (evita IDs fantasma en el form)
+    if @config.how_to_buy_steps.empty?
+      [
+        { step_number: "01", title: "Elige tus favoritos", description: "Navega el catálogo por tipo y agrégalos al carrito.", position: 0 },
+        { step_number: "02", title: "Confirma tu pedido", description: "Te contactamos por WhatsApp para coordinar pago y entrega.", position: 1 },
+        { step_number: "03", title: "Recibe y luce bonita", description: "Entregas en San Salvador y envíos a todo el país.", position: 2 }
+      ].each { |step| @config.how_to_buy_steps.create(step) }
+    end
   end
 
   def update
-    # Obtenemos los parámetros permitidos y eliminamos app_password_sender si viene en blanco
     updated_params = config_params
-    if updated_params[:app_password_sender].blank?
-      updated_params.delete(:app_password_sender)
+    updated_params.delete(:app_password_sender) if updated_params[:app_password_sender].blank?
+
+    # Subida opcional del logo si se adjuntó un nuevo archivo
+    if params[:site_configuration][:logo_file].present?
+      Cloudinary::Uploader.destroy(@config.logo_public_id) if @config.logo_public_id.present?
+      uploaded_logo = Cloudinary::Uploader.upload(params[:site_configuration][:logo_file], folder: "pretty_bows/brand")
+      updated_params[:logo_url] = uploaded_logo['secure_url']
+      updated_params[:logo_public_id] = uploaded_logo['public_id']
     end
-  
+
     if @config.update(updated_params)
-      redirect_to admin_site_configuration_path, notice: "Configuración actualizada correctamente."
+      redirect_to admin_site_configuration_path, notice: "Configuración de Pretty Bows SV actualizada correctamente."
     else
       flash.now[:alert] = "Error al actualizar la configuración."
       render :show, status: :unprocessable_entity
@@ -21,36 +34,30 @@ class Admin::SiteConfigurationsController < Admin::ApplicationController
   end
 
   def upload_slide
-    if params[:slide_image].present?
-      uploaded = Cloudinary::Uploader.upload(params[:slide_image], folder: "site_slider")
-      next_position = @config.header_slides.count
+    if params[:slide_image].present? && HeaderSlide::SLOTS.include?(params[:slot])
+      uploaded = Cloudinary::Uploader.upload(params[:slide_image], folder: "pretty_bows/hero_#{params[:slot]}")
+      next_position = @config.header_slides.where(slot: params[:slot]).count
 
       @config.header_slides.create!(
+        slot: params[:slot],
         image_url: uploaded['secure_url'],
         public_id: uploaded['public_id'],
         position: next_position,
-        badge_text: params[:badge_text],
-        title_part1: params[:title_part1],
-        title_part2: params[:title_part2],
-        description: params[:description],
-        badge_bg_color: params[:badge_bg_color].presence || "#0d6efd",
-        badge_text_color: params[:badge_text_color].presence || "#ffffff",
-        title_part1_color: params[:title_part1_color].presence || "#ffffff",
-        title_part2_color: params[:title_part2_color].presence || "#ffc532",
-        description_color: params[:description_color].presence || "#f8f9fa"
+        alt_text: params[:alt_text]
       )
-      redirect_to admin_site_configuration_path, notice: "Lámina agregada exitosamente al slider."
+      redirect_to admin_site_configuration_path, notice: "Foto agregada al slider correctamente."
     else
-      redirect_to admin_site_configuration_path, alert: "Por favor selecciona una imagen válida."
+      redirect_to admin_site_configuration_path, alert: "Selecciona una imagen y una ubicación válida."
     end
   end
 
   def destroy_slide
     slide = @config.header_slides.find(params[:slide_id])
+    Cloudinary::Uploader.destroy(slide.public_id) if slide.public_id.present?
     if slide.destroy
-      redirect_to admin_site_configuration_path, notice: "Lámina eliminada correctamente."
+      redirect_to admin_site_configuration_path, notice: "Imagen eliminada correctamente."
     else
-      redirect_to admin_site_configuration_path, alert: "No se pudo eliminar la lámina."
+      redirect_to admin_site_configuration_path, alert: "No se pudo eliminar la imagen."
     end
   end
 
@@ -74,20 +81,22 @@ class Admin::SiteConfigurationsController < Admin::ApplicationController
 
   def config_params
     params.require(:site_configuration).permit(
-      :session_timeout, :currency_symbol, :timezone, :email_sender,
-      :app_password_sender, :company_name, :company_email, :tel, :phone,
-      :address, :short_address, :wsp_number, :fb_url, :inst_url, :tiktok_url,
-      :etiqueta_superior, :header_title_part1, :header_title_part2,
-      :header_description, :services_title, :services_description,
-      :categories_title, :categories_description, :footer_company_description,
-      :footer_services, :company_bank_account_name, :company_bank_account,
-      :company_bank_account_type, :company_bank_account_holder,
-      header_slides_attributes: [
-        :id, :image_url, :public_id, :position, :_destroy,
-        :badge_text, :title_part1, :title_part2, :description,
-        :badge_bg_color, :badge_text_color, :title_part1_color,
-        :title_part2_color, :description_color
-      ]
+      :session_timeout, :currency_symbol, :timezone,
+      :email_sender, :app_password_sender,
+      :company_name, :logo_url, :logo_public_id,
+      :phone, :company_email, :city, :delivery_info,
+      :wsp_number, :wsp_order_template, :fb_url, :inst_url, :tiktok_url,
+      :hero_badge, :hero_title_part1, :hero_title_highlight, :hero_title_part2,
+      :hero_description, :hero_primary_btn_text, :hero_secondary_btn_text,
+      :categories_title_part1, :categories_title_highlight, :categories_description,
+      :new_arrivals_title,
+      :steps_title_part1, :steps_title_highlight,
+      :newsletter_title_part1, :newsletter_title_highlight, :newsletter_description,
+      :footer_tagline, :footer_services_list,
+      :company_bank_account_name, :company_bank_account_type,
+      :company_bank_account, :company_bank_account_holder,
+      header_slides_attributes: [:id, :slot, :image_url, :public_id, :position, :alt_text, :_destroy],
+      how_to_buy_steps_attributes: [:id, :step_number, :title, :description, :position, :_destroy]
     )
   end
 end

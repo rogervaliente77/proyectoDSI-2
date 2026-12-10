@@ -1,11 +1,10 @@
-<!-- app/views/admin/site_configurations/show.html.erb -->
 <div class="container-fluid py-4">
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">
-      <i class="fas fa-cogs me-2 text-primary"></i>Configuraciones Generales del Sitio
+      <i class="fas fa-ribbon mr-2 text-primary"></i>Configuración de Fachada — Pretty Bows SV
     </h1>
     <%= link_to admin_home_path, class: "btn btn-sm btn-secondary shadow-sm", data: { turbo: false } do %>
-      <i class="fas fa-arrow-left fa-sm text-white-50 me-1"></i> Volver al panel
+      <i class="fas fa-arrow-left fa-sm text-white-50 mr-1"></i> Volver al panel
     <% end %>
   </div>
 
@@ -13,307 +12,351 @@
     <div class="col-lg-12">
       <div class="card shadow mb-4 border-0">
         <div class="card-header py-3 bg-white border-bottom">
-          <h6 class="m-0 font-weight-bold text-primary">Ajustes del Sistema</h6>
+          <h6 class="m-0 font-weight-bold text-primary">Contenido y Ajustes de la Tienda</h6>
         </div>
 
         <div class="card-body p-4">
           <% if flash[:notice] %>
             <div class="alert alert-success alert-dismissible fade show" role="alert">
-              <i class="fas fa-check-circle me-2"></i><%= flash[:notice] %>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              <i class="fas fa-check-circle mr-2"></i><%= flash[:notice] %>
+              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+              </button>
             </div>
           <% elsif flash[:alert] %>
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
-              <i class="fas fa-exclamation-circle me-2"></i><%= flash[:alert] %>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              <i class="fas fa-exclamation-circle mr-2"></i><%= flash[:alert] %>
+              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+              </button>
             </div>
           <% end %>
 
-          <!-- FORMULARIO 1: SUBIDA DE NUEVA LÁMINA CON TEXTOS Y COLORES -->
-          <!-- BOTÓN DISPARADOR PARA AGREGAR NUEVA LÁMINA -->
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="text-dark fw-bold font-weight-bold m-0">
-              <i class="fas fa-images me-2 text-primary"></i>Gestión de Láminas del Slider (Header)
-            </h5>
-            <button class="btn btn-success shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSlideForm" aria-expanded="false" aria-controls="collapseSlideForm">
-              <i class="fas fa-plus me-1"></i> Agregar nueva lámina
+          <!-- =========================================================
+               1. GESTIÓN DE LOS 3 SLIDERS DEL COLLAGE (HERO)
+               ========================================================= -->
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h5 class="text-dark font-weight-bold m-0">
+                <i class="fas fa-images mr-2 text-primary"></i>Sliders del Collage Principal (Hero)
+              </h5>
+              <small class="text-muted">Cada cuadro del collage tiene su propio carrusel independiente. Arrastra las fotos para reordenarlas.</small>
+            </div>
+            <button class="btn btn-success shadow-sm" type="button" data-toggle="collapse" data-target="#collapseSlideForm" aria-expanded="false" aria-controls="collapseSlideForm">
+              <i class="fas fa-plus mr-1"></i> Subir foto a un slider
             </button>
           </div>
 
-          <!-- FORMULARIO 1: CREAR NUEVA LÁMINA (OCULTO POR DEFECTO) -->
           <div class="collapse mb-4" id="collapseSlideForm">
             <div class="card bg-light p-3 border shadow-sm">
               <div class="d-flex justify-content-between align-items-center mb-3">
-                <label class="form-label font-weight-bold text-dark m-0">
-                  <i class="fas fa-upload me-1 text-primary"></i> Nueva Lámina para el Slider
-                </label>
-                <button type="button" class="btn-close" data-bs-toggle="collapse" data-bs-target="#collapseSlideForm" aria-label="Cerrar"></button>
+                <strong class="text-dark"><i class="fas fa-upload mr-1 text-primary"></i> Nueva foto para el Hero</strong>
+                <button type="button" class="close" data-toggle="collapse" data-target="#collapseSlideForm" aria-label="Cerrar">
+                  <span aria-hidden="true">×</span>
+                </button>
               </div>
 
-              <%= form_with url: upload_slide_admin_site_configuration_path, method: :post, multipart: true, class: "row g-3", data: { turbo: false } do |sf| %>
-                <div class="col-md-6">
-                  <label class="form-label small font-weight-bold">Imagen del Banner *</label>
-                  <%= sf.file_field :slide_image, class: "form-control", accept: "image/*", required: true %>
+              <%= form_with url: upload_slide_admin_site_configuration_path, method: :post, multipart: true, class: "row", data: { turbo: false } do |sf| %>
+                <div class="col-md-4 mb-3">
+                  <label class="small font-weight-bold">Ubicación en el Collage *</label>
+                  <%= sf.select :slot,
+                      options_for_select([
+                        ["1. Izquierda Vertical (Foto modelo)", "tall"],
+                        ["2. Derecha Arriba (Moño detalle)", "top_right"],
+                        ["3. Derecha Abajo (Scrunchies)", "bottom_right"]
+                      ]),
+                      {},
+                      class: "form-control", required: true %>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label small font-weight-bold">Etiqueta Superior (Badge)</label>
-                  <%= sf.text_field :badge_text, class: "form-control", placeholder: "Ej: Garantía & Confianza" %>
+                <div class="col-md-4 mb-3">
+                  <label class="small font-weight-bold">Imagen *</label>
+                  <%= sf.file_field :slide_image, class: "form-control-file border rounded p-1 bg-white", accept: "image/*", required: true %>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label small font-weight-bold">Título Principal (Parte 1)</label>
-                  <%= sf.text_field :title_part1, class: "form-control", placeholder: "Ej: Mantenimiento Preventivo" %>
+                <div class="col-md-4 mb-3">
+                  <label class="small font-weight-bold">Descripción corta (Alt text)</label>
+                  <%= sf.text_field :alt_text, class: "form-control", placeholder: "Ej: Moño coquette rosado" %>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label small font-weight-bold">Título Destacado (Parte 2)</label>
-                  <%= sf.text_field :title_part2, class: "form-control", placeholder: "Ej: & Correctivo" %>
-                </div>
-                <div class="col-md-12">
-                  <label class="form-label small font-weight-bold">Descripción del Slide</label>
-                  <%= sf.text_area :description, class: "form-control", rows: 2, placeholder: "Breve descripción..." %>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label small font-weight-bold">Fondo Etiqueta</label>
-                  <%= sf.color_field :badge_bg_color, value: "#0d6efd", class: "form-control form-control-color w-100" %>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label small font-weight-bold">Texto Etiqueta</label>
-                  <%= sf.color_field :badge_text_color, value: "#ffffff", class: "form-control form-control-color w-100" %>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label small font-weight-bold">Color Título Parte 1</label>
-                  <%= sf.color_field :title_part1_color, value: "#ffffff", class: "form-control form-control-color w-100" %>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label small font-weight-bold">Color Título Parte 2</label>
-                  <%= sf.color_field :title_part2_color, value: "#ffc532", class: "form-control form-control-color w-100" %>
-                </div>
-                <div class="col-md-12 text-end">
-                  <button type="button" class="btn btn-secondary me-2" data-bs-toggle="collapse" data-bs-target="#collapseSlideForm">Cancelar</button>
-                  <%= sf.submit "Subir y Guardar Lámina", class: "btn btn-success shadow-sm px-4" %>
+                <div class="col-md-12 text-right">
+                  <button type="button" class="btn btn-secondary mr-2" data-toggle="collapse" data-target="#collapseSlideForm">Cancelar</button>
+                  <%= sf.submit "Subir Imagen", class: "btn btn-success px-4" %>
                 </div>
               <% end %>
             </div>
           </div>
 
-          <!-- FORMULARIO 2: CONFIGURACIÓN GENERAL Y EDICIÓN DE LÁMINAS -->
+          <!-- =========================================================
+               2. FORMULARIO PRINCIPAL DE CONFIGURACIÓN
+               ========================================================= -->
           <%= simple_form_for @config,
               url: admin_site_configuration_path,
               method: :patch,
-              html: { class: "needs-validation", id: "form-configuracion-general" },
+              html: { multipart: true, id: "form-configuracion-general" },
               data: { turbo: false } do |f| %>
 
-            <!-- SECCIÓN SLIDER DEL HEADER (EDICIÓN, GALERÍA Y REORDENAMIENTO) -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              Láminas guardadas del Slider (Header)
-            </h5>
+            <%
+              slots_config = [
+                { key: "tall", label: "1. Slider Izquierdo (Foto Modelo)", badge_class: "badge-primary" },
+                { key: "top_right", label: "2. Slider Superior Derecho (Moño Detalle)", badge_class: "badge-info" },
+                { key: "bottom_right", label: "3. Slider Inferior Derecho (Scrunchies)", badge_class: "badge-secondary" }
+              ]
+            %>
 
-            <p class="text-muted small">
-              <i class="fas fa-info-circle me-1"></i>Puedes editar los textos y colores directamente en cada tarjeta o reordenar las láminas arrastrándolas.
-            </p>
+            <!-- Pestañas de los 3 sliders independientes -->
+            <ul class="nav nav-tabs mt-3" id="heroSlidersTabs" role="tablist">
+              <% slots_config.each_with_index do |slot_info, idx| %>
+                <% count = @config.header_slides.where(slot: slot_info[:key]).count %>
+                <li class="nav-item">
+                  <a class="nav-link <%= 'active' if idx == 0 %> font-weight-bold"
+                     id="tab-<%= slot_info[:key] %>"
+                     data-toggle="tab"
+                     href="#pane-<%= slot_info[:key] %>"
+                     role="tab"
+                     aria-controls="pane-<%= slot_info[:key] %>"
+                     aria-selected="<%= idx == 0 %>">
+                    <%= slot_info[:label] %>
+                    <span class="badge <%= slot_info[:badge_class] %> ml-1"><%= count %></span>
+                  </a>
+                </li>
+              <% end %>
+            </ul>
 
-            <div id="slider-grid" class="row mb-4">
-              <%= f.fields_for :header_slides do |slide_f| %>
-                <% slide = slide_f.object %>
-                <div class="col-md-6 col-lg-4 mb-4 slide-card-item" data-id="<%= slide.id %>">
-                  <div class="card h-100 shadow-sm border position-relative">
-                    <span class="position-absolute top-0 start-0 badge bg-dark m-2 drag-handle" style="cursor: move; z-index: 10;">
-                      <i class="fas fa-grip-vertical me-1"></i> Mover
-                    </span>
-                    
-                    <img src="<%= slide.image_url %>" class="card-img-top" style="height: 160px; object-fit: cover;" alt="Slide">
-                    
-                    <div class="card-body p-3 bg-white">
-                      <%= slide_f.hidden_field :id %>
-                      
-                      <div class="mb-2">
-                        <label class="form-label small text-muted mb-0">Etiqueta</label>
-                        <%= slide_f.input_field :badge_text, class: "form-control form-control-sm", placeholder: "Badge" %>
-                      </div>
+            <div class="tab-content border border-top-0 rounded-bottom p-3 mb-4 bg-white" id="heroSlidersTabsContent">
+              <% slots_config.each_with_index do |slot_info, idx| %>
+                <div class="tab-pane fade <%= 'show active' if idx == 0 %>" id="pane-<%= slot_info[:key] %>" role="tabpanel" aria-labelledby="tab-<%= slot_info[:key] %>">
+                  <% slides_in_slot = @config.header_slides.select { |s| s.slot == slot_info[:key] } %>
 
-                      <div class="row g-2 mb-2">
-                        <div class="col-6">
-                          <label class="form-label small text-muted mb-0">Título Parte 1</label>
-                          <%= slide_f.input_field :title_part1, class: "form-control form-control-sm", placeholder: "Parte 1" %>
-                        </div>
-                        <div class="col-6">
-                          <label class="form-label small text-muted mb-0">Título Parte 2</label>
-                          <%= slide_f.input_field :title_part2, class: "form-control form-control-sm", placeholder: "Parte 2" %>
-                        </div>
-                      </div>
+                  <% if slides_in_slot.empty? %>
+                    <p class="text-muted text-center my-4">
+                      Aún no hay fotos en este cuadro. Haz clic en <strong>"Subir foto a un slider"</strong> y elige esta ubicación.
+                    </p>
+                  <% else %>
+                    <div class="row slider-sortable-grid" data-slot="<%= slot_info[:key] %>">
+                      <%= f.fields_for :header_slides, slides_in_slot do |slide_f| %>
+                        <% slide = slide_f.object %>
+                        <div class="col-md-4 mb-3 slide-card-item" data-id="<%= slide.id %>">
+                          <div class="card h-100 shadow-sm border position-relative">
+                            <span class="position-absolute badge badge-dark m-2 drag-handle" style="top: 0; left: 0; cursor: move; z-index: 10;">
+                              <i class="fas fa-grip-vertical mr-1"></i> Orden #<%= slide.position + 1 %>
+                            </span>
+                            <img src="<%= slide.image_url %>" class="card-img-top" style="height: 180px; object-fit: cover;" alt="<%= slide.alt_text %>">
+                            <div class="card-body p-3">
+                              <%= slide_f.hidden_field :id %>
+                              <%= slide_f.hidden_field :slot %>
+                              <label class="small text-muted mb-1">Descripción / Alt text</label>
+                              <%= slide_f.input_field :alt_text, class: "form-control form-control-sm mb-2", placeholder: "Ej: Foto modelo" %>
 
-                      <div class="mb-3">
-                        <label class="form-label small text-muted mb-0">Descripción</label>
-                        <%= slide_f.text_area :description, class: "form-control form-control-sm", rows: 2, placeholder: "Descripción..." %>
-                      </div>
-
-                      <div class="row g-2 mb-3">
-                        <div class="col-6">
-                          <label class="form-label small text-muted mb-0">Fondo Etiqueta</label>
-                          <%= slide_f.color_field :badge_bg_color, class: "form-control form-control-sm form-control-color w-100" %>
+                              <%= link_to destroy_slide_admin_site_configuration_path(slide_id: slide.id),
+                                          method: :delete,
+                                          data: { confirm: "¿Eliminar esta foto de Cloudinary?" },
+                                          class: "btn btn-sm btn-outline-danger btn-block" do %>
+                                <i class="fas fa-trash mr-1"></i>Eliminar
+                              <% end %>
+                            </div>
+                          </div>
                         </div>
-                        <div class="col-6">
-                          <label class="form-label small text-muted mb-0">Texto Etiqueta</label>
-                          <%= slide_f.color_field :badge_text_color, class: "form-control form-control-sm form-control-color w-100" %>
-                        </div>
-                        <div class="col-6">
-                          <label class="form-label small text-muted mb-0">Título Parte 1</label>
-                          <%= slide_f.color_field :title_part1_color, class: "form-control form-control-sm form-control-color w-100" %>
-                        </div>
-                        <div class="col-6">
-                          <label class="form-label small text-muted mb-0">Título Parte 2</label>
-                          <%= slide_f.color_field :title_part2_color, class: "form-control form-control-sm form-control-color w-100" %>
-                        </div>
-                      </div>
-
-                      <%= link_to destroy_slide_admin_site_configuration_path(slide_id: slide.id),
-                                  method: :delete,
-                                  data: { turbo_method: :delete, turbo_confirm: "¿Deseas eliminar esta lámina de Cloudinary y la base de datos?" },
-                                  class: "btn btn-sm btn-outline-danger w-100" do %>
-                        <i class="fas fa-trash me-1"></i>Eliminar Lámina
                       <% end %>
                     </div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+
+            <!-- IDENTIDAD Y LOGO -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fas fa-store mr-2 text-primary"></i>Identidad y Logo
+            </h5>
+            <div class="row mb-3 align-items-center">
+              <div class="col-md-4 mb-3">
+                <%= f.input :company_name, label: "Nombre de la tienda", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-5 mb-3">
+                <label class="form-label">Logo (JPG / PNG)</label>
+                <%= f.file_field :logo_file, class: "form-control-file border rounded p-1 bg-white", accept: "image/*" %>
+              </div>
+              <div class="col-md-3 mb-3 text-center">
+                <% if @config.logo_url.present? %>
+                  <img src="<%= @config.logo_url %>" alt="Logo" class="rounded-circle border" style="width: 64px; height: 64px; object-fit: cover;">
+                <% end %>
+              </div>
+            </div>
+
+            <!-- TEXTOS DEL HERO -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fas fa-heading mr-2 text-primary"></i>Textos de Portada (Hero)
+            </h5>
+            <div class="row mb-3">
+              <div class="col-md-3 mb-3">
+                <%= f.input :hero_badge, label: "Etiqueta superior (Badge)", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :hero_title_part1, label: "Título (Parte 1)", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :hero_title_highlight, label: "Palabra cursiva rosada", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :hero_title_part2, label: "Título (Parte 2)", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-6 mb-3">
+                <%= f.input :hero_description, label: "Descripción principal", as: :text, input_html: { class: "form-control", rows: 2 } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :hero_primary_btn_text, label: "Texto botón principal", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :hero_secondary_btn_text, label: "Texto botón secundario", input_html: { class: "form-control" } %>
+              </div>
+            </div>
+
+            <!-- TÍTULOS DE SECCIONES DE LA FACHADA -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fas fa-layer-group mr-2 text-primary"></i>Títulos de Secciones (Catálogo, Novedades y Boletín)
+            </h5>
+            <div class="row mb-3">
+              <div class="col-md-3 mb-3">
+                <%= f.input :categories_title_part1, label: "Catálogo: Título", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :categories_title_highlight, label: "Catálogo: Cursiva rosada", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-6 mb-3">
+                <%= f.input :categories_description, label: "Catálogo: Subtítulo", input_html: { class: "form-control" } %>
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <%= f.input :new_arrivals_title, label: "Título Recién Llegados", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-4 mb-3">
+                <%= f.input :steps_title_part1, label: "Pasos: Título", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-4 mb-3">
+                <%= f.input :steps_title_highlight, label: "Pasos: Cursiva rosada", input_html: { class: "form-control" } %>
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <%= f.input :newsletter_title_part1, label: "Boletín: Título", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :newsletter_title_highlight, label: "Boletín: Cursiva", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-6 mb-3">
+                <%= f.input :newsletter_description, label: "Boletín: Descripción", input_html: { class: "form-control" } %>
+              </div>
+            </div>
+
+            <!-- PASOS "CÓMO COMPRAR" -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fas fa-list-ol mr-2 text-primary"></i>Pasos de "Comprar es fácil"
+            </h5>
+            <div class="row mb-3">
+              <%= f.fields_for :how_to_buy_steps do |step_f| %>
+                <div class="col-md-4 mb-3">
+                  <div class="card bg-light border p-3 h-100">
+                    <%= step_f.hidden_field :id %>
+                    <div class="form-row mb-2">
+                      <div class="col-4">
+                        <label class="small font-weight-bold">Número</label>
+                        <%= step_f.input_field :step_number, class: "form-control form-control-sm" %>
+                      </div>
+                      <div class="col-8">
+                        <label class="small font-weight-bold">Título del paso</label>
+                        <%= step_f.input_field :title, class: "form-control form-control-sm" %>
+                      </div>
+                    </div>
+                    <label class="small font-weight-bold">Descripción</label>
+                    <%= step_f.text_area :description, class: "form-control form-control-sm", rows: 2 %>
                   </div>
                 </div>
               <% end %>
             </div>
 
-            <!-- SECCIÓN 1: SISTEMA Y SEGURIDAD -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2">
-              <i class="fas fa-sliders-h me-2 text-primary"></i>Ajustes Generales y Sesión
+            <!-- CONTACTO, WHATSAPP Y REDES -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fab fa-whatsapp mr-2 text-success"></i>Contacto, WhatsApp y Redes Sociales
             </h5>
             <div class="row mb-3">
+              <div class="col-md-3 mb-3">
+                <%= f.input :wsp_number, label: "WhatsApp (503 + número)", placeholder: "50370000000", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :company_email, label: "Correo de contacto", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :city, label: "Ciudad / País", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :currency_symbol, label: "Moneda", input_html: { class: "form-control" } %>
+              </div>
               <div class="col-md-4 mb-3">
-                <%= f.input :company_name, label: "Nombre de la empresa", input_html: { class: "form-control" } %>
+                <%= f.input :inst_url, label: "Instagram URL", input_html: { class: "form-control" } %>
               </div>
-              <div class="col-md-2 mb-3">
-                <%= f.input :currency_symbol, label: "Símbolo Moneda", input_html: { class: "form-control", maxlength: 5 } %>
+              <div class="col-md-4 mb-3">
+                <%= f.input :fb_url, label: "Facebook URL", input_html: { class: "form-control" } %>
               </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :timezone, label: "Zona Horaria", collection: ActiveSupport::TimeZone.all.map(&:name), prompt: "Seleccione zona horaria", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :session_timeout, label: "Inactividad sesión (min)", required: true, input_html: { class: "form-control", min: 1 } %>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 2: INFORMACIÓN DE CONTACTO -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              <i class="fas fa-address-card me-2 text-primary"></i>Información de Contacto y Ubicación
-            </h5>
-            <div class="row mb-3">
-              <div class="col-md-3 mb-3">
-                <%= f.input :tel, label: "Teléfono PBX/Fijo", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :phone, label: "Teléfono Secundario/Móvil", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :company_email, label: "Correo", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :short_address, label: "Dirección Corta", input_html: { class: "form-control" } %>
+              <div class="col-md-4 mb-3">
+                <%= f.input :tiktok_url, label: "TikTok URL", input_html: { class: "form-control" } %>
               </div>
               <div class="col-md-12 mb-3">
-                <%= f.input :address, label: "Dirección Completa", as: :string, input_html: { class: "form-control" } %>
+                <%= f.input :wsp_order_template, label: "Mensaje base al confirmar pedido por WhatsApp", input_html: { class: "form-control" } %>
               </div>
             </div>
 
-            <!-- SECCIÓN 3: REDES SOCIALES -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              <i class="fas fa-share-alt me-2 text-primary"></i>Redes Sociales y WhatsApp
-            </h5>
-            <div class="row mb-3">
-              <div class="col-md-3 mb-3">
-                <%= f.input :wsp_number, label: "WhatsApp", placeholder: "50300000000", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :fb_url, label: "Facebook URL", placeholder: "https://facebook.com/...", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :inst_url, label: "Instagram URL", placeholder: "https://instagram.com/...", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-3 mb-3">
-                <%= f.input :tiktok_url, label: "TikTok URL", placeholder: "https://tiktok.com/@...", input_html: { class: "form-control" } %>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 4: SECCIONES DE LANDING PAGE -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              <i class="fas fa-desktop me-2 text-primary"></i>Contenido de Landing Page (Secciones secundarias)
-            </h5>
-            <div class="row mb-3 mt-3">
-              <div class="col-md-6 mb-3">
-                <%= f.input :services_title, label: "Título Sección Servicios", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-6 mb-3">
-                <%= f.input :services_description, label: "Descripción Sección Servicios", as: :text, input_html: { class: "form-control", rows: 2 } %>
-              </div>
-            </div>
-            <div class="row mb-3 mt-3">
-              <div class="col-md-6 mb-3">
-                <%= f.input :categories_title, label: "Título Sección Categorías", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-6 mb-3">
-                <%= f.input :categories_description, label: "Descripción Sección Categorías", as: :text, input_html: { class: "form-control", rows: 2 } %>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 5: CONFIGURACIÓN DE PIE DE PÁGINA (FOOTER) -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              <i class="fas fa-shoe-prints me-2 text-primary"></i>Contenido del Pie de Página (Footer)
+            <!-- FOOTER Y CUENTA BANCARIA -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fas fa-university mr-2 text-primary"></i>Footer y Cuenta Bancaria (Transferencias)
             </h5>
             <div class="row mb-3">
               <div class="col-md-6 mb-3">
-                <%= f.input :footer_company_description, label: "Descripción Empresa en Footer", as: :text, input_html: { class: "form-control", rows: 3 } %>
+                <%= f.input :footer_tagline, label: "Frase bajo logo en Footer", input_html: { class: "form-control" } %>
               </div>
               <div class="col-md-6 mb-3">
-                <%= f.input :footer_services, label: "Texto / Lista de Servicios en Footer", as: :text, input_html: { class: "form-control", rows: 3 } %>
+                <%= f.input :footer_services_list, label: "Lista de servicios en Footer (uno por línea)", as: :text, input_html: { class: "form-control", rows: 2 } %>
+              </div>
+              <div class="col-md-4 mb-3">
+                <%= f.input :company_bank_account_name, label: "Banco", placeholder: "Ej: Banco Agrícola", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-4 mb-3">
+                <%= f.input :company_bank_account_holder, label: "Titular de la cuenta", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-4 mb-3">
+                <%= f.input :company_bank_account, label: "Número de cuenta", input_html: { class: "form-control" } %>
               </div>
             </div>
 
-            <!-- SECCIÓN 6: SERVIDOR DE CORREO (SMTP) -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              <i class="fas fa-envelope-open-text me-2 text-primary"></i>Configuración de Envío de Correos
+            <!-- AJUSTES DEL SISTEMA Y SMTP -->
+            <h5 class="text-dark font-weight-bold mb-3 border-bottom pb-2 mt-4">
+              <i class="fas fa-sliders-h mr-2 text-primary"></i>Sistema y Correo Emisor (SMTP)
             </h5>
             <div class="row mb-3">
-              <div class="col-md-6 mb-3">
-                <%= f.input :email_sender, label: "Correo Emisor (SMTP / Gmail)", placeholder: "ejemplo@gmail.com", input_html: { class: "form-control" } %>
+              <div class="col-md-3 mb-3">
+                <%= f.input :timezone, label: "Zona Horaria", collection: ActiveSupport::TimeZone.all.map(&:name), input_html: { class: "form-control" } %>
               </div>
-              <div class="col-md-6 mb-3">
-                <label for="app_password_input" class="form-label">Contraseña de Aplicación</label>
+              <div class="col-md-3 mb-3">
+                <%= f.input :session_timeout, label: "Inactividad sesión (min)", input_html: { class: "form-control", min: 1 } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <%= f.input :email_sender, label: "Correo Emisor (Gmail)", placeholder: "ejemplo@gmail.com", input_html: { class: "form-control" } %>
+              </div>
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Contraseña de Aplicación</label>
                 <div class="input-group">
-                  <%= f.input_field :app_password_sender, 
-                                    as: :password, 
-                                    value: f.object.app_password_sender, 
-                                    class: "form-control", 
-                                    id: "app_password_input", 
+                  <%= f.input_field :app_password_sender,
+                                    as: :password,
+                                    value: f.object.app_password_sender,
+                                    class: "form-control",
+                                    id: "app_password_input",
                                     placeholder: "•••• •••• •••• ••••" %>
-                  <button class="btn btn-outline-secondary" type="button" id="toggleAppPassword">
-                    <i class="fas fa-eye" id="togglePasswordIcon"></i>
-                  </button>
+                  <div class="input-group-append">
+                    <button class="btn btn-outline-secondary" type="button" id="toggleAppPassword">
+                      <i class="fas fa-eye" id="togglePasswordIcon"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- SECCION PARA INFORMACION DE LA CUENTA BANCARIA -->
-            <h5 class="text-dark fw-bold font-weight-bold mb-3 border-bottom pb-2 mt-4">
-              <i class="fas fa-envelope-open-text me-2 text-primary"></i>Datos e informacion de la cuenta bancaria para recibir pagos
-            </h5>
-            <div class="row mb-3 mt-3">
-              <div class="col-md-6 mb-3">
-                <%= f.input :company_bank_account_name, label: "Titulo a mostrar de la cuenta", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-6 mb-3">
-                <%= f.input :company_bank_account_holder, label: "A nombre de", input_html: { class: "form-control" } %>
-              </div>
-              <div class="col-md-6 mb-3">
-                <%= f.input :company_bank_account, label: "Numero de cuenta", input_html: { class: "form-control" } %>
-              </div>
-            </div>
-
-            <!-- BOTÓN GUARDAR CONFIGURACIÓN GENERAL -->
             <div class="row mt-4">
-              <div class="col-md-12 text-end">
+              <div class="col-md-12 text-right">
                 <%= f.submit '💾 Guardar Cambios', class: 'btn btn-primary px-4 shadow-sm' %>
               </div>
             </div>
@@ -326,9 +369,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    // Mostrar / ocultar contraseña SMTP
     const toggleBtn = document.getElementById('toggleAppPassword');
     const passwordInput = document.getElementById('app_password_input');
     const icon = document.getElementById('togglePasswordIcon');
@@ -342,14 +385,14 @@
       });
     }
 
-    const grid = document.getElementById('slider-grid');
-    if (grid) {
+    // Reordenamiento independiente por cada tab del slider
+    document.querySelectorAll('.slider-sortable-grid').forEach(function(grid) {
       new Sortable(grid, {
         animation: 150,
         handle: '.drag-handle',
         onEnd: function() {
           const positions = Array.from(grid.querySelectorAll('.slide-card-item')).map(el => el.dataset.id);
-          const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content");
+          const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content");
 
           fetch('<%= reorder_slides_admin_site_configuration_path %>', {
             method: 'PATCH',
@@ -361,6 +404,6 @@
           });
         }
       });
-    }
+    });
   });
 </script>

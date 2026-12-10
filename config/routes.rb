@@ -269,6 +269,14 @@ Rails.application.routes.draw do
     end
   end
 
+  namespace :api do
+    namespace :v1 do
+      get 'storefront/landing', to: 'storefront#landing'
+      resources :products, only: [:index, :show]
+      resources :orders, only: [:create]
+    end
+  end
+
   # Health check y landing
   get "up", to: "rails/health#show", as: :rails_health_check
   get 'landing/index', to: 'landing#index', as: 'landing_index'
