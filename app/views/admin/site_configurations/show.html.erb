@@ -145,12 +145,11 @@
                               <label class="small text-muted mb-1">Descripción / Alt text</label>
                               <%= slide_f.input_field :alt_text, class: "form-control form-control-sm mb-2", placeholder: "Ej: Foto modelo" %>
 
-                              <%= link_to destroy_slide_admin_site_configuration_path(slide_id: slide.id),
-                                          method: :delete,
-                                          data: { confirm: "¿Eliminar esta foto de Cloudinary?" },
-                                          class: "btn btn-sm btn-outline-danger btn-block" do %>
+                              <button type="button"
+                                      class="btn btn-sm btn-outline-danger btn-block btn-delete-slide"
+                                      data-url="<%= destroy_slide_admin_site_configuration_path(slide_id: slide.id) %>">
                                 <i class="fas fa-trash mr-1"></i>Eliminar
-                              <% end %>
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -403,6 +402,26 @@
             body: JSON.stringify({ positions: positions })
           });
         }
+      });
+    });
+
+    // Eliminar foto del slider vía DELETE
+    document.querySelectorAll('.btn-delete-slide').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (!confirm('¿Eliminar esta foto de Cloudinary?')) return;
+
+        const url = btn.dataset.url;
+        const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content");
+
+        fetch(url, {
+          method: 'DELETE',
+          headers: {
+            'X-CSRF-Token': csrfToken,
+            'Accept': 'text/html'
+          }
+        }).then(() => {
+          window.location.reload();
+        });
       });
     });
   });

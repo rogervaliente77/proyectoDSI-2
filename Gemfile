@@ -106,3 +106,5 @@ gem 'wicked_pdf'
 gem 'wkhtmltopdf-binary'
 
 gem 'rubocop-rails', '~> 2.38'
+
+gem 'rack-cors'
