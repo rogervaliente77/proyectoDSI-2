@@ -53,6 +53,8 @@ Rails.application.configure do
 
   # Permitir el acceso mediante la IP pública del servidor VPS
   config.hosts << "144.126.154.156"
+  config.hosts << "127.0.0.1"
+  config.hosts << "localhost"
 
   # Log to STDOUT by default
   config.logger = ActiveSupport::Logger.new(STDOUT)
