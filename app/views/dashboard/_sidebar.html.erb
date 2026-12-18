@@ -3,14 +3,17 @@
   <br>
   <!-- Sidebar - Brand -->
   <% if @current_user.role.name.in?(["super_admin", "admin", "cajero"]) %>
-    <a class="sidebar-brand d-flex align-items-center justify-content-center py-4" href="<%= admin_home_path %>" data-turbo="false" style="margin-top: -15px; margin-bottom: 10px;">
-      <div class="sidebar-brand-icon d-flex align-items-center justify-content-center">        
-        <%= image_tag "logo_bimers.png", 
-          alt: "Logo", 
-          class: "img-fluid", 
-          style: "max-width: 80%; max-height: 100%; object-fit: contain;" 
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" 
+       href="<%= admin_home_path %>" 
+       data-turbo="false" 
+       style="height: auto; padding: 0.75rem 0;">
+      <div class="sidebar-brand-icon d-flex align-items-center justify-content-center">
+        <%= image_tag "logo.png", 
+          alt: "Pretty Bows SV", 
+          class: "rounded-circle shadow-sm",
+          style: "width: 80px; height: 80px; object-fit: cover; border: 3px solid #FFFFFF;" 
         %>
-      </div>      
+      </div>
     </a>
   <% else %>
     <a class="sidebar-brand d-flex align-items-center justify-content-center py-3" href="<%= portal_home_path %>" data-turbo="false">

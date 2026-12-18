@@ -24,9 +24,9 @@ class Product
   # -------- RELACIONES --------
   has_many :product_sales, dependent: :destroy
   belongs_to :category
-  belongs_to :supplier, optional: true
-  belongs_to :marca, optional: true
-  belongs_to :car_type, optional: true
+  #belongs_to :supplier, optional: true
+  #belongs_to :marca, optional: true
+  #belongs_to :car_type, optional: true
   belongs_to :offer, optional: true
 
   embeds_many :product_images
@@ -35,7 +35,7 @@ class Product
   # -------- VALIDACIONES --------
   validates :kind, presence: true, inclusion: { in: %w[producto servicio] }
   validates :quantity, presence: true, numericality: { greater_than_or_equal_to: 0 }, if: :producto?
-  validates :marca, presence: true, if: :producto?
+  #validates :marca, presence: true, if: :producto?
   validate :unique_image_indexes
 
   # -------- CALLBACKS --------

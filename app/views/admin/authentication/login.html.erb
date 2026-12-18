@@ -1,79 +1,73 @@
-<div class="login-container">
+<main class="login-card">
 
-  <div class="logo">
-    <!-- Usamos asset_path o image_tag apuntando a tu carpeta de imágenes o assets -->
-    <%= image_tag "logo_bimers.png", alt: "Logo RRHH" rescue "<img src='https://res.cloudinary.com/dk9edvvmw/image/upload/v1782358861/logo_nuy1am.jpg' alt='Logo RRHH'>".html_safe %>
+  <!-- Logo y títulos -->
+  <div class="login-card__head">
+    <img src="<%= asset_path('logo.png') %>" alt="Pretty Bows SV" class="login-card__logo">
+    <h1 class="login-card__title">Bienvenid@ <em>de vuelta</em></h1>
+    <p class="login-card__subtitle">Ingresa para administrar tu tienda.</p>
   </div>
 
-  <!-- TÍTULO DE LA APLICACIÓN -->
-  <div class="brand-header">
-    <h1 class="brand-title">Bimers <span>Admin</span></h1>
-    <div class="brand-divider"></div>
-  </div>
+  <!-- Formulario -->
+  <%= simple_form_for :user, url: admin_new_login_path, method: :post, html: { class: "form", id: "loginForm" }, data: { turbo: false } do |form| %>
 
-  <!-- Alertas de Rails para credenciales incorrectas -->
-  <% if flash[:notice] %>
-    <div class="alert alert-success"><%= flash[:notice] %></div>
-  <% elsif flash[:alert] %>
-    <div class="alert alert-danger"><%= flash[:alert] %></div>
-  <% end %>
-  
-  <div id="error-message" class="alert alert-danger" style="display: none;"></div>
-
-  <%= simple_form_for :user, url: admin_new_login_path, method: :post, html: { class: "login-form", id: "login-form" }, data: { turbo: false } do |form| %>
-    <h3>Iniciar Sesión</h3>
-
-    <div class="form-group-field">
-      <label>Correo Electrónico</label>
-      <%= form.input_field :email, required: true, placeholder: "Ingrese usuario o correo", autocomplete: "email" %>
+    <div class="field">
+      <label for="user_email">Correo electrónico</label>
+      <%= form.input_field :email,
+          id: "user_email",
+          type: "email",
+          required: true,
+          placeholder: "admin@prettybowssv.com",
+          autocomplete: "email" %>
     </div>
 
-    <div class="form-group-field">
-      <label>Contraseña</label>
-      <%= form.input_field :password, required: true, placeholder: "Ingrese contraseña", autocomplete: "current-password" %>
+    <div class="field">
+      <label for="user_password">Contraseña</label>
+      <div class="field__password">
+        <%= form.input_field :password,
+            id: "user_password",
+            type: "password",
+            required: true,
+            placeholder: "••••••••",
+            autocomplete: "current-password" %>
+        <button type="button" class="toggle-pw" id="togglePw" aria-label="Mostrar contraseña">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M4 4l16 16" id="eyeSlash" hidden/>
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <%= form.button :submit, "Ingresar", class: "btn-submit-custom" %>
+    <!-- Alertas de Rails -->
+    <% if flash[:notice] %>
+      <div class="alert alert--success" role="status"><%= flash[:notice] %></div>
+    <% elsif flash[:alert] %>
+      <div class="alert" role="alert"><%= flash[:alert] %></div>
+    <% end %>
+
+    <%= form.button :submit, "Entrar", class: "btn", id: "loginBtn" %>
   <% end %>
 
-  <div class="footer">
-    <p>© 2026 ferrepro</p>
-    <p>Todos los derechos reservados</p>
-    <p>Acceso restringido - Solo personal autorizado</p>
-  </div>
+  <p class="login-card__back">
+    <a href="https://pretty-bows.vercel.app/welcome/home" class="link">← Volver a la tienda</a>
+  </p>
 
-</div>
+</main>
 
-<style>
-/* ==========================================================================
-   TÍTULO DE LA MARCA (Bimers Admin)
-   ========================================================================== */
-.brand-header {
-    text-align: center;
-    margin-bottom: 20px;
-}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const clave = document.getElementById('user_password');
+    const togglePw = document.getElementById('togglePw');
+    const eyeSlash = document.getElementById('eyeSlash');
 
-.brand-title {
-    color: #ffffff;
-    font-size: 1.6rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    margin: 0;
-    text-transform: uppercase;
-}
-
-/* Resalta la palabra 'Admin' con el azul del tema y un sutil resplandor */
-.brand-title span {
-    color: #3f6cff;
-    font-weight: 300;
-    text-shadow: 0 0 10px rgba(63, 108, 255, 0.5);
-}
-
-/* Línea divisora sutil neón */
-.brand-divider {
-    width: 50px;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #2d5bff, transparent);
-    margin: 10px auto 0;
-}
-</style>
+    if (togglePw && clave && eyeSlash) {
+      togglePw.addEventListener('click', function () {
+        const visible = clave.type === 'text';
+        clave.type = visible ? 'password' : 'text';
+        eyeSlash.hidden = visible;
+        togglePw.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+      });
+    }
+  });
+</script>

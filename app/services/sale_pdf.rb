@@ -34,56 +34,54 @@ class SalePdf < Prawn::Document
     # Posicionamos la caja en bounds.top (límite superior dentro de la página)
     bounding_box([0, bounds.top + 70], width: 552, height: 65) do
       # 1. Logo alineado arriba a la izquierda
-      logo_path = Rails.root.join('app/assets/images/logo_bimers.png')
-      if File.exist?(logo_path)
-        image logo_path, at: [0, 73], width: 115
-      end
+      logo_path = Rails.root.join('app/assets/images/logo.png')
+      image logo_path, at: [0, 73], width: 115 if File.exist?(logo_path)
 
       # 2. Datos de la empresa (Centro)
       bounding_box([125, cursor], width: 270) do
-        nombre_empresa = @config&.company_name.presence || "BIMERS MOTORS CARS"
-        direccion = @config&.address.presence || @config&.short_address.presence || "C. El Algodon Casa 114, San Salvador"
-        telefono = @config&.phone.presence || @config&.tel.presence || "2262 1909"
-        email = @config&.company_email.presence || "bimersmotor.cars@gmail.com"
+        nombre_empresa = @config&.company_name.presence || 'BIMERS MOTORS CARS'
+        direccion = @config&.address.presence || @config&.short_address.presence || 'C. El Algodon Casa 114, San Salvador'
+        telefono = @config&.phone.presence || @config&.tel.presence || '2262 1909'
+        email = @config&.company_email.presence || 'bimersmotor.cars@gmail.com'
 
         text nombre_empresa.upcase, size: 12, style: :bold, align: :center
         move_down 3
-        text direccion, size: 7, align: :center, color: "444444"
-        text "Tel: #{telefono} | Email: #{email}", size: 7, align: :center, color: "444444"
+        text direccion, size: 7, align: :center, color: '444444'
+        text "Tel: #{telefono} | Email: #{email}", size: 7, align: :center, color: '444444'
       end
 
       # 3. Recuadro del Comprobante (Derecha - alineado dentro de la página)
       bounding_box([405, cursor + 40], width: 147, height: 40) do
         stroke_bounds
         move_down 6
-        text "COMPROBANTE", size: 8, style: :bold, align: :center
-        text "DE VENTA", size: 8, style: :bold, align: :center
+        text 'COMPROBANTE', size: 8, style: :bold, align: :center
+        text 'DE VENTA', size: 8, style: :bold, align: :center
         move_down 3
-        text "N° #{@sale.code}", size: 10, style: :bold, align: :center, color: "CC0000"
+        text "N° #{@sale.code}", size: 10, style: :bold, align: :center, color: 'CC0000'
       end
     end
   end
 
   def datos_generales
-    fecha_venta = @sale.created_at ? @sale.created_at.strftime("%d/%m/%Y %H:%M") : Date.today.strftime("%d/%m/%Y %H:%M")
-    cliente_nombre = @sale.client_name.presence || "CLIENTE GENERAL / CONTADO"
+    fecha_venta = @sale.created_at ? @sale.created_at.strftime('%d/%m/%Y %H:%M') : Date.today.strftime('%d/%m/%Y %H:%M')
+    cliente_nombre = @sale.client_name.presence || 'CLIENTE GENERAL / CONTADO'
 
     forma_pago_nombre = begin
       fp = FormaPago.where(codigo: @sale.forma_pago).first
-      fp&.name || @sale.forma_pago.presence || "N/A"
-    rescue
-      @sale.forma_pago.presence || "N/A"
+      fp&.name || @sale.forma_pago.presence || 'N/A'
+    rescue StandardError
+      @sale.forma_pago.presence || 'N/A'
     end
 
     caja_nombre = @sale.caja_id.present? ? Caja.where(id: @sale.caja_id).first&.nombre : nil
     cajero_nombre = @sale.cajero_id.present? ? Cajero.where(id: @sale.cajero_id).first&.nombre : nil
-    cajero_info = [caja_nombre, cajero_nombre].compact.join(" / ").presence || "N/A"
-    condicion_trib = (@sale.condicion_tributaria || "gravado").capitalize
+    cajero_info = [caja_nombre, cajero_nombre].compact.join(' / ').presence || 'N/A'
+    condicion_trib = (@sale.condicion_tributaria || 'gravado').capitalize
 
     datos = [
-      ["<b>CLIENTE:</b>", cliente_nombre.upcase, "<b>FECHA:</b>", fecha_venta],
-      ["<b>CÓDIGO VENTA:</b>", @sale.code.to_s, "<b>FORMA PAGO:</b>", forma_pago_nombre.upcase],
-      ["<b>CONDICIÓN TRIBUTARIA:</b>", condicion_trib.upcase, "<b>CAJA / CAJERO:</b>", cajero_info.upcase]
+      ['<b>CLIENTE:</b>', cliente_nombre.upcase, '<b>FECHA:</b>', fecha_venta],
+      ['<b>CÓDIGO VENTA:</b>', @sale.code.to_s, '<b>FORMA PAGO:</b>', forma_pago_nombre.upcase],
+      ['<b>CONDICIÓN TRIBUTARIA:</b>', condicion_trib.upcase, '<b>CAJA / CAJERO:</b>', cajero_info.upcase]
     ]
 
     font_size 8
@@ -107,9 +105,9 @@ class SalePdf < Prawn::Document
   end
 
   def tabla_productos
-    simbolo = @config&.currency_symbol.presence || "$"
-    
-    filas = [["Cant.", "Descripción / Producto", "P. Unit.", "Desc. %", "Val. Desc.", "Subtotal"]]
+    simbolo = @config&.currency_symbol.presence || '$'
+
+    filas = [['Cant.', 'Descripción / Producto', 'P. Unit.', 'Desc. %', 'Val. Desc.', 'Subtotal']]
 
     # Solo agregamos los ítems reales comprados
     @product_sales.each do |ps|
@@ -142,23 +140,23 @@ class SalePdf < Prawn::Document
       t.cells.size = 8
       t.cells.padding = 5
       t.cells.border_width = 0.5
-      t.cells.border_color = "CCCCCC"
+      t.cells.border_color = 'CCCCCC'
     end
 
     move_down 12
   end
 
   def totales
-    simbolo = @config&.currency_symbol.presence || "$"
-    
+    simbolo = @config&.currency_symbol.presence || '$'
+
     subtotal_bruto = @product_sales.sum { |ps| (ps.unit_price || 0) * (ps.quantity || 0) }
     total_descuentos = @product_sales.sum { |ps| ps.discount || 0 }
     total_neto = @sale.total_amount || (subtotal_bruto - total_descuentos)
 
     tabla_totales = [
-      ["SUMAS:", "#{simbolo}#{format('%.2f', subtotal_bruto)}"],
-      ["DESCUENTO (-):", "#{simbolo}#{format('%.2f', total_descuentos)}"],
-      ["TOTAL A PAGAR:", "#{simbolo}#{format('%.2f', total_neto)}"]
+      ['SUMAS:', "#{simbolo}#{format('%.2f', subtotal_bruto)}"],
+      ['DESCUENTO (-):', "#{simbolo}#{format('%.2f', total_descuentos)}"],
+      ['TOTAL A PAGAR:', "#{simbolo}#{format('%.2f', total_neto)}"]
     ]
 
     bounding_box([0, cursor], width: 552) do
@@ -167,11 +165,11 @@ class SalePdf < Prawn::Document
         t.row(2).font_style = :bold
         t.row(2).size = 9
         t.row(2).background_color = 'EAEAEA'
-        
+
         t.columns(0).align = :left
         t.columns(1).align = :right
         t.cells.border_width = 0.5
-        t.cells.border_color = "CCCCCC"
+        t.cells.border_color = 'CCCCCC'
       end
     end
 
@@ -200,7 +198,7 @@ class SalePdf < Prawn::Document
     bounding_box([0, 15], width: 552, height: 15) do
       stroke_horizontal_rule
       move_down 3
-      text "¡Gracias por su compra!", size: 8, style: :bold, align: :center
+      text '¡Gracias por su compra!', size: 8, style: :bold, align: :center
     end
   end
 end

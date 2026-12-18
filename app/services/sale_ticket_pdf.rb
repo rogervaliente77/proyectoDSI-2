@@ -41,13 +41,13 @@ class SaleTicketPdf < Prawn::Document
   end
 
   def encabezado
-    nombre_empresa = @config&.company_name.presence || "BIMERS MOTORS CARS"
-    direccion = @config&.address.presence || @config&.short_address.presence || "C. El Algodon Casa 114, San Salvador"
-    telefono = @config&.phone.presence || @config&.tel.presence || "2262 1909"
-    email = @config&.company_email.presence || "bimersmotor.cars@gmail.com"
+    nombre_empresa = @config&.company_name.presence || 'BIMERS MOTORS CARS'
+    direccion = @config&.address.presence || @config&.short_address.presence || 'C. El Algodon Casa 114, San Salvador'
+    telefono = @config&.phone.presence || @config&.tel.presence || '2262 1909'
+    email = @config&.company_email.presence || 'bimersmotor.cars@gmail.com'
 
     # Logo centrado
-    logo_path = Rails.root.join('app/assets/images/logo_bimers.png')
+    logo_path = Rails.root.join('app/assets/images/logo.png')
     if File.exist?(logo_path)
       image logo_path, width: 90, position: :center
       move_down 5
@@ -56,28 +56,28 @@ class SaleTicketPdf < Prawn::Document
     text nombre_empresa.upcase, size: 9, style: :bold, align: :center
     text direccion, size: 7, align: :center
     text "Tel: #{telefono}", size: 7, align: :center
-    text email, size: 7, align: :center, color: "444444"
+    text email, size: 7, align: :center, color: '444444'
     move_down 5
 
-    text "TICKET DE VENTA", size: 9, style: :bold, align: :center
+    text 'TICKET DE VENTA', size: 9, style: :bold, align: :center
     text "N° #{@sale.code}", size: 10, style: :bold, align: :center
     move_down 5
   end
 
   def datos_venta
-    fecha_venta = @sale.created_at ? @sale.created_at.strftime("%d/%m/%Y %H:%M") : Date.today.strftime("%d/%m/%Y %H:%M")
-    cliente_nombre = @sale.client_name.presence || "CLIENTE GENERAL"
+    fecha_venta = @sale.created_at ? @sale.created_at.strftime('%d/%m/%Y %H:%M') : Date.today.strftime('%d/%m/%Y %H:%M')
+    cliente_nombre = @sale.client_name.presence || 'CLIENTE GENERAL'
 
     forma_pago_nombre = begin
       fp = FormaPago.where(codigo: @sale.forma_pago).first
-      fp&.name || @sale.forma_pago.presence || "N/A"
-    rescue
-      @sale.forma_pago.presence || "N/A"
+      fp&.name || @sale.forma_pago.presence || 'N/A'
+    rescue StandardError
+      @sale.forma_pago.presence || 'N/A'
     end
 
     caja_nombre = @sale.caja_id.present? ? Caja.where(id: @sale.caja_id).first&.nombre : nil
     cajero_nombre = @sale.cajero_id.present? ? Cajero.where(id: @sale.cajero_id).first&.nombre : nil
-    cajero_info = [caja_nombre, cajero_nombre].compact.join(" / ").presence
+    cajero_info = [caja_nombre, cajero_nombre].compact.join(' / ').presence
 
     font_size 7 do
       text "<b>FECHA:</b> #{fecha_venta}", inline_format: true
@@ -94,12 +94,12 @@ class SaleTicketPdf < Prawn::Document
   end
 
   def tabla_productos
-    simbolo = @config&.currency_symbol.presence || "$"
+    simbolo = @config&.currency_symbol.presence || '$'
 
     font_size 7 do
       # Línea de título de tabla
-      text_box "CANT/DESC", at: [0, cursor], width: 120, height: 10, style: :bold
-      text "SUBTOTAL", style: :bold, align: :right
+      text_box 'CANT/DESC', at: [0, cursor], width: 120, height: 10, style: :bold
+      text 'SUBTOTAL', style: :bold, align: :right
       move_down 4
 
       @product_sales.each do |ps|
@@ -118,7 +118,7 @@ class SaleTicketPdf < Prawn::Document
 
         # Descuento si aplica (usamos el monto en dinero ya calculado)
         if desc_monetario > 0
-          text "  (Desc. #{format('%.1f', pct_desc)}%: -#{simbolo}#{format('%.2f', desc_monetario)})", color: "555555"
+          text "  (Desc. #{format('%.1f', pct_desc)}%: -#{simbolo}#{format('%.2f', desc_monetario)})", color: '555555'
         end
 
         move_down 3
@@ -127,23 +127,23 @@ class SaleTicketPdf < Prawn::Document
   end
 
   def totales
-    simbolo = @config&.currency_symbol.presence || "$"
+    simbolo = @config&.currency_symbol.presence || '$'
     subtotal_bruto = @product_sales.sum { |ps| (ps.unit_price || 0) * (ps.quantity || 0) }
     total_descuentos = @product_sales.sum { |ps| ps.discount || 0 }
     total_neto = @sale.total_amount || (subtotal_bruto - total_descuentos)
 
     font_size 8 do
-      float { text "SUMAS:" }
+      float { text 'SUMAS:' }
       text "#{simbolo}#{format('%.2f', subtotal_bruto)}", align: :right
 
       if total_descuentos > 0
-        float { text "DESCUENTO (-):" }
+        float { text 'DESCUENTO (-):' }
         text "#{simbolo}#{format('%.2f', total_descuentos)}", align: :right
       end
 
       move_down 2
       font_size 9 do
-        float { text "<b>TOTAL:</b>", inline_format: true }
+        float { text '<b>TOTAL:</b>', inline_format: true }
         text "<b>#{simbolo}#{format('%.2f', total_neto)}</b>", align: :right, inline_format: true
       end
     end
@@ -167,6 +167,6 @@ class SaleTicketPdf < Prawn::Document
   end
 
   def pie_de_pagina
-    text "¡Gracias por su compra!", size: 8, style: :bold, align: :center
+    text '¡Gracias por su compra!', size: 8, style: :bold, align: :center
   end
 end

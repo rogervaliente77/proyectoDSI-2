@@ -36,7 +36,7 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
   # Estimar la altura necesaria evita el papel restante en blanco
   def estimate_ticket_height
     # Altura base fija (Encabezado + Cliente/Vehículo + Totales + Barras + Footer + Márgenes)
-    base_height = 370 
+    base_height = 370
 
     total_items = 0
     total_items += @order.order_services.size if @order.respond_to?(:order_services)
@@ -49,20 +49,20 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
   end
 
   def encabezado
-    logo_path = Rails.root.join('app/assets/images/logo_bimers.png')
+    logo_path = Rails.root.join('app/assets/images/logo.png')
     if File.exist?(logo_path)
       image logo_path, width: 75, position: :center
       move_down 4
     end
 
-    nombre_empresa = @config&.company_name.presence || "BIMERS S.A DE C.V."
-    direccion = @config&.address.presence || @config&.short_address.presence || "C. El Algodon Casa 114, San Salvador"
-    telefono = @config&.phone.presence || @config&.tel.presence || "2262-1909"
+    nombre_empresa = @config&.company_name.presence || 'BIMERS S.A DE C.V.'
+    direccion = @config&.address.presence || @config&.short_address.presence || 'C. El Algodon Casa 114, San Salvador'
+    telefono = @config&.phone.presence || @config&.tel.presence || '2262-1909'
 
     text nombre_empresa.upcase, size: 9, style: :bold, align: :center
-    text "TALLER AUTOMOTRIZ ESPECIALIZADO", size: 6, style: :bold, align: :center
-    text direccion, size: 6, align: :center, color: "444444"
-    text "Tel: #{telefono}", size: 6, align: :center, color: "444444"
+    text 'TALLER AUTOMOTRIZ ESPECIALIZADO', size: 6, style: :bold, align: :center
+    text direccion, size: 6, align: :center, color: '444444'
+    text "Tel: #{telefono}", size: 6, align: :center, color: '444444'
     move_down 4
     stroke_horizontal_rule
     move_down 4
@@ -81,10 +81,12 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
     font_size 6.5 do
       text "<b>CLIENTE:</b> #{@client&.nombre.to_s.upcase}", inline_format: true
       text "<b>TELÉFONO:</b> #{@client&.telefono.presence || 'N/A'}", inline_format: true
-      text "<b>VEHÍCULO:</b> #{@car&.marca.to_s.upcase} #{@car&.modelo.to_s.upcase} (#{@car&.anio})", inline_format: true
+      text "<b>VEHÍCULO:</b> #{@car&.marca.to_s.upcase} #{@car&.modelo.to_s.upcase} (#{@car&.anio})",
+           inline_format: true
       text "<b>PLACA:</b> #{@car&.placa.to_s.upcase} | <b>COLOR:</b> #{@car&.color.to_s.upcase}", inline_format: true
       text "<b>KM. ENT:</b> #{@order.km_entrada} M", inline_format: true
-      text "<b>PAGO:</b> #{nombre_forma_pago.upcase} | <b>TÉCNICO:</b> #{@order.tecnico.presence || 'TALLER'}", inline_format: true
+      text "<b>PAGO:</b> #{nombre_forma_pago.upcase} | <b>TÉCNICO:</b> #{@order.tecnico.presence || 'TALLER'}",
+           inline_format: true
     end
 
     move_down 4
@@ -94,9 +96,9 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
 
   # FORMATO EN BLOQUES DIRECTOS (Maximiza el espacio horizontal)
   def lista_servicios_y_repuestos
-    simbolo = @config&.currency_symbol.presence || "$"
+    simbolo = @config&.currency_symbol.presence || '$'
 
-    text "<b>DETALLE DE SERVICIOS Y REPUESTOS</b>", size: 7, style: :bold, inline_format: true
+    text '<b>DETALLE DE SERVICIOS Y REPUESTOS</b>', size: 7, style: :bold, inline_format: true
     move_down 3
 
     # 1. Mano de Obra / Servicios
@@ -142,7 +144,7 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
     total_str = "#{simbolo}#{format('%.2f', precio_total || 0)}"
 
     font_size 6.5 do
-      float { text cant_unit_str, color: "555555" }
+      float { text cant_unit_str, color: '555555' }
       text total_str, align: :right, style: :bold
     end
 
@@ -150,14 +152,14 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
   end
 
   def totales
-    simbolo = @config&.currency_symbol.presence || "$"
+    simbolo = @config&.currency_symbol.presence || '$'
 
     font_size 7 do
-      float { text "SUBTOTAL:", style: :bold }
+      float { text 'SUBTOTAL:', style: :bold }
       text "#{simbolo}#{format('%.2f', @order.subtotal || 0)}", align: :right
       move_down 2
 
-      float { text "TOTAL GENERAL:", style: :bold }
+      float { text 'TOTAL GENERAL:', style: :bold }
       text "#{simbolo}#{format('%.2f', @order.total || 0)}", align: :right, style: :bold
     end
 
@@ -185,7 +187,7 @@ class GenerateMantenimientoServiceTicketPdf < Prawn::Document
   def pie_de_pagina
     stroke_horizontal_rule
     move_down 4
-    text "¡Gracias por su preferencia!", size: 7, style: :bold, align: :center
-    text "Conserve este ticket para cualquier reclamo", size: 6, align: :center, color: "555555"
+    text '¡Gracias por su preferencia!', size: 7, style: :bold, align: :center
+    text 'Conserve este ticket para cualquier reclamo', size: 6, align: :center, color: '555555'
   end
 end

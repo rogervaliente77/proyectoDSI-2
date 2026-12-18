@@ -3,14 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BIMERS MOTOR CARS | Taller Especializado & Repuestos</title>
+  <title>Iniciar sesión | Pretty Bows SV Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
-  
-  <!-- Cargamos únicamente los estilos del login sin arrastrar los de la plantilla vieja -->
+
+  <!-- Tipografías (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos del login -->
   <%= stylesheet_link_tag "login", media: "all", "data-turbo-track": "reload" %>
 </head>
 <body>
+
+  <!-- Círculos decorativos del fondo -->
+  <div class="deco deco--1" aria-hidden="true"></div>
+  <div class="deco deco--2" aria-hidden="true"></div>
+  <div class="deco deco--3" aria-hidden="true"></div>
 
   <%= yield %>
 

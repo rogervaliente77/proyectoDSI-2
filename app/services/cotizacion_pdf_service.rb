@@ -43,7 +43,7 @@ class CotizacionPdfService
 
     # 4. Detalle por Vehículo
     vehiculos = @cotizacion.vehiculos || []
-    
+
     gran_total_servicios = 0.0
     gran_total_repuestos = 0.0
     gran_total_adicionales = 0.0
@@ -74,34 +74,32 @@ class CotizacionPdfService
     end
 
     # 5. Resumen General de la Oferta
-    if vehiculos.any?
-      pdf.start_new_page
-      dibujar_encabezado(pdf)
-      dibujar_resumen_general(pdf, gran_total_servicios, gran_total_repuestos, gran_total_adicionales)
-    end
+    return unless vehiculos.any?
+
+    pdf.start_new_page
+    dibujar_encabezado(pdf)
+    dibujar_resumen_general(pdf, gran_total_servicios, gran_total_repuestos, gran_total_adicionales)
   end
 
   def dibujar_encabezado(pdf)
-    logo_path = Rails.root.join('public', 'logo_bimers.png')
-    
+    logo_path = Rails.public_path.join('logo.png')
+
     pdf.bounding_box([0, pdf.cursor], width: pdf.bounds.width, height: 50) do
-      if File.exist?(logo_path)
-        pdf.image logo_path, at: [0, 55], width: 120
-      end
+      pdf.image logo_path, at: [0, 55], width: 120 if File.exist?(logo_path)
 
       # Ancho ajustado a 300pt para formato vertical
       pdf.bounding_box([pdf.bounds.width - 300, 50], width: 300, height: 50) do
-        pdf.text "BIMERS S.A DE C.V", align: :right, style: :bold, size: 11, color: @c_navy
-        pdf.text "TALLER AUTOMOTRIZ ESPECIALIZADO", align: :right, style: :bold, size: 7.5, color: @c_blue
-        pdf.text "(Mecánica, electrónica, enderezado, pintura, repuestos y A/C)", align: :right, size: 6, color: '4A5568', style: :italic
-        
+        pdf.text 'BIMERS S.A DE C.V', align: :right, style: :bold, size: 11, color: @c_navy
+        pdf.text 'TALLER AUTOMOTRIZ ESPECIALIZADO', align: :right, style: :bold, size: 7.5, color: @c_blue
+        pdf.text '(Mecánica, electrónica, enderezado, pintura, repuestos y A/C)', align: :right, size: 6,
+                                                                                  color: '4A5568', style: :italic
+
         pdf.move_down 2
         num = @cotizacion.try(:numero_cotizacion).presence || @cotizacion.id.to_s
-        fecha = Time.current.strftime("%d/%m/%Y")
+        fecha = Time.current.strftime('%d/%m/%Y')
         pdf.text "N° COTIZACIÓN: #{num}   |   Fecha: #{fecha}", align: :right, style: :bold, size: 7.5, color: @c_navy
       end
     end
-
 
     pdf.stroke_color @c_navy
     pdf.move_down 10
@@ -111,9 +109,11 @@ class CotizacionPdfService
 
   def dibujar_datos_cliente(pdf)
     data = [
-      ["<b>Cliente:</b> #{@cotizacion.try(:cliente_nombre) || 'N/A'}", "<b>Licitación Año:</b> #{@cotizacion.try(:anio_licitacion) || 'N/A'}"]
+      ["<b>Cliente:</b> #{@cotizacion.try(:cliente_nombre) || 'N/A'}",
+       "<b>Licitación Año:</b> #{@cotizacion.try(:anio_licitacion) || 'N/A'}"]
     ]
-    pdf.table(data, width: pdf.bounds.width, cell_style: { inline_format: true, size: 8, padding: 3, background_color: @c_light_bg, border_color: 'E2E8F0' }) do |t|
+    pdf.table(data, width: pdf.bounds.width,
+                    cell_style: { inline_format: true, size: 8, padding: 3, background_color: @c_light_bg, border_color: 'E2E8F0' }) do |t|
       t.column(0).width = pdf.bounds.width * 0.65
       t.column(1).width = pdf.bounds.width * 0.35
       t.column(1).align = :right
@@ -121,14 +121,18 @@ class CotizacionPdfService
   end
 
   def dibujar_condiciones(pdf)
-    pdf.table([["I. CONDICIONES GENERALES"]], width: pdf.bounds.width, cell_style: { background_color: @c_navy, text_color: 'FFFFFF', font_style: :bold, size: 8, padding: 3 })
-    
+    pdf.table([['I. CONDICIONES GENERALES']], width: pdf.bounds.width,
+                                              cell_style: { background_color: @c_navy, text_color: 'FFFFFF', font_style: :bold, size: 8, padding: 3 })
+
     data = [
-      ["<b>Plazo de Entrega:</b> #{@cotizacion.try(:plazo_entrega) || 'N/A'}", "<b>Lugar de Entrega:</b> #{@cotizacion.try(:lugar_entrega) || 'N/A'}"],
-      ["<b>Pago Maint. Preventivo:</b> #{@cotizacion.try(:condiciones_pago_preventivo) || 'N/A'}", "<b>Pago Maint. Correctivo:</b> #{@cotizacion.try(:condiciones_pago_correctivo) || 'N/A'}"]
+      ["<b>Plazo de Entrega:</b> #{@cotizacion.try(:plazo_entrega) || 'N/A'}",
+       "<b>Lugar de Entrega:</b> #{@cotizacion.try(:lugar_entrega) || 'N/A'}"],
+      ["<b>Pago Maint. Preventivo:</b> #{@cotizacion.try(:condiciones_pago_preventivo) || 'N/A'}",
+       "<b>Pago Maint. Correctivo:</b> #{@cotizacion.try(:condiciones_pago_correctivo) || 'N/A'}"]
     ]
 
-    pdf.table(data, width: pdf.bounds.width, cell_style: { inline_format: true, size: 7, padding: 3, border_color: 'CBD5E0' }) do |t|
+    pdf.table(data, width: pdf.bounds.width,
+                    cell_style: { inline_format: true, size: 7, padding: 3, border_color: 'CBD5E0' }) do |t|
       t.column(0).width = pdf.bounds.width * 0.5
       t.column(1).width = pdf.bounds.width * 0.5
     end
@@ -137,18 +141,19 @@ class CotizacionPdfService
   def dibujar_tabla_servicios(pdf, v, idx)
     correlativo = v.try(:numero_correlativo).presence || (idx + 1)
     header_text = "UNIDAD N° #{correlativo} — #{v.try(:tipo)} #{v.try(:marca)} #{v.try(:modelo)} (#{v.try(:anio)}) | PLACA: #{v.try(:placa)} | VIN: #{v.try(:vin)}"
-    
-    pdf.table([[header_text]], width: pdf.bounds.width, cell_style: { background_color: @c_blue, text_color: 'FFFFFF', font_style: :bold, size: 7.5, padding: 3 })
+
+    pdf.table([[header_text]], width: pdf.bounds.width,
+                               cell_style: { background_color: @c_blue, text_color: 'FFFFFF', font_style: :bold, size: 7.5, padding: 3 })
     pdf.move_down 4
 
-    pdf.text "1. DETALLE DE SERVICIOS Y MANO DE OBRA", style: :bold, size: 7.5, color: @c_navy
+    pdf.text '1. DETALLE DE SERVICIOS Y MANO DE OBRA', style: :bold, size: 7.5, color: @c_navy
     pdf.move_down 2
 
     servicios = v.try(:cotizacion_servicios) || []
     subtotal = 0.0
 
-    data = [["Mantenimiento", "Sistema", "Descripción del Servicio", "Precio ($)"]]
-    
+    data = [['Mantenimiento', 'Sistema', 'Descripción del Servicio', 'Precio ($)']]
+
     servicios.each do |s|
       p = s.try(:precio).to_f
       subtotal += p
@@ -156,21 +161,22 @@ class CotizacionPdfService
         s.try(:tipo_mantenimiento) || '-',
         s.try(:sistema) || '-',
         s.try(:servicio_descripcion) || '-',
-        "$#{sprintf('%.2f', p)}"
+        "$#{format('%.2f', p)}"
       ]
     end
 
     data << [
-      { content: "SUBTOTAL SERVICIOS:", colspan: 3, align: :right, font_style: :bold }, 
-      { content: "$#{sprintf('%.2f', subtotal)}", align: :right, font_style: :bold, text_color: @c_blue }
+      { content: 'SUBTOTAL SERVICIOS:', colspan: 3, align: :right, font_style: :bold },
+      { content: "$#{format('%.2f', subtotal)}", align: :right, font_style: :bold, text_color: @c_blue }
     ]
 
     # Columnas ajustadas para el ancho portrait (552pt total)
-    pdf.table(data, width: pdf.bounds.width, header: true, cell_style: { size: 6.5, padding: 2.5, border_color: 'CBD5E0' }) do |t|
+    pdf.table(data, width: pdf.bounds.width, header: true,
+                    cell_style: { size: 6.5, padding: 2.5, border_color: 'CBD5E0' }) do |t|
       t.row(0).background_color = '2D3748'
       t.row(0).text_color = 'FFFFFF'
       t.row(0).font_style = :bold
-      
+
       t.column(0).width = pdf.bounds.width * 0.18
       t.column(1).width = pdf.bounds.width * 0.22
       t.column(2).width = pdf.bounds.width * 0.45
@@ -182,13 +188,13 @@ class CotizacionPdfService
   end
 
   def dibujar_tabla_repuestos(pdf, v)
-    pdf.text "2. FICHA TÉCNICA DE REPUESTOS Y LUBRICANTES OFERTADOS", style: :bold, size: 7.5, color: @c_green
+    pdf.text '2. FICHA TÉCNICA DE REPUESTOS Y LUBRICANTES OFERTADOS', style: :bold, size: 7.5, color: @c_green
     pdf.move_down 2
 
     repuestos = v.try(:repuestos) || []
     subtotal = v.try(:precio_repuestos).to_f
 
-    data = [["Tipo", "Repuesto / Insumo", "Oferta", "Marca", "Origen", "Especificación / Uso"]]
+    data = [['Tipo', 'Repuesto / Insumo', 'Oferta', 'Marca', 'Origen', 'Especificación / Uso']]
 
     repuestos.each do |r|
       espec = []
@@ -206,16 +212,17 @@ class CotizacionPdfService
     end
 
     data << [
-      { content: "TOTAL REPUESTOS Y LUBRICANTES:", colspan: 5, align: :right, font_style: :bold }, 
-      { content: "$#{sprintf('%.2f', subtotal)}", align: :right, font_style: :bold, text_color: @c_green }
+      { content: 'TOTAL REPUESTOS Y LUBRICANTES:', colspan: 5, align: :right, font_style: :bold },
+      { content: "$#{format('%.2f', subtotal)}", align: :right, font_style: :bold, text_color: @c_green }
     ]
 
     # Columnas rediseñadas para ajustar la tabla de repuestos verticalmente
-    pdf.table(data, width: pdf.bounds.width, header: true, cell_style: { size: 6, padding: 2.5, border_color: 'CBD5E0', inline_format: true }) do |t|
+    pdf.table(data, width: pdf.bounds.width, header: true,
+                    cell_style: { size: 6, padding: 2.5, border_color: 'CBD5E0', inline_format: true }) do |t|
       t.row(0).background_color = '276749'
       t.row(0).text_color = 'FFFFFF'
       t.row(0).font_style = :bold
-      
+
       t.column(0).width = pdf.bounds.width * 0.13
       t.column(1).width = pdf.bounds.width * 0.25
       t.column(2).width = pdf.bounds.width * 0.10
@@ -229,16 +236,17 @@ class CotizacionPdfService
   end
 
   def dibujar_tabla_adicionales(pdf, v)
-    pdf.text "3. TRABAJOS Y ELEMENTOS ADICIONALES", style: :bold, size: 7.5, color: @c_gold
+    pdf.text '3. TRABAJOS Y ELEMENTOS ADICIONALES', style: :bold, size: 7.5, color: @c_gold
     pdf.move_down 2
 
     subtotal = v.try(:precio_consumibles).to_f
     desc = v.try(:consumibles_menores).presence || 'No se registraron consumibles ni trabajos adicionales.'
 
     data = [
-      ["Descripción Insumos / Adicionales"],
+      ['Descripción Insumos / Adicionales'],
       [desc],
-      [{ content: "TOTAL ADICIONALES Y CONSUMIBLES: $#{sprintf('%.2f', subtotal)}", align: :right, font_style: :bold, text_color: @c_gold }]
+      [{ content: "TOTAL ADICIONALES Y CONSUMIBLES: $#{format('%.2f', subtotal)}", align: :right, font_style: :bold,
+         text_color: @c_gold }]
     ]
 
     pdf.table(data, width: pdf.bounds.width, cell_style: { size: 6.5, padding: 2.5, border_color: 'CBD5E0' }) do |t|
@@ -254,9 +262,10 @@ class CotizacionPdfService
     correlativo = v.try(:numero_correlativo).presence || (idx + 1)
     placa = v.try(:placa).presence || 'S/P'
     data = [
-      ["TOTAL UNIDAD N° #{correlativo} (#{placa}):", "$#{sprintf('%.2f', total)}"]
+      ["TOTAL UNIDAD N° #{correlativo} (#{placa}):", "$#{format('%.2f', total)}"]
     ]
-    pdf.table(data, width: pdf.bounds.width, cell_style: { background_color: @c_navy, text_color: 'FFFFFF', font_style: :bold, size: 8, padding: 3.5 }) do |t|
+    pdf.table(data, width: pdf.bounds.width,
+                    cell_style: { background_color: @c_navy, text_color: 'FFFFFF', font_style: :bold, size: 8, padding: 3.5 }) do |t|
       t.column(0).width = pdf.bounds.width * 0.7
       t.column(1).width = pdf.bounds.width * 0.3
       t.column(1).align = :right
@@ -266,14 +275,15 @@ class CotizacionPdfService
   def dibujar_resumen_general(pdf, serv, rep, adic)
     total_general = serv + rep + adic
 
-    pdf.table([["RESUMEN GENERAL DE LA OFERTA"]], width: pdf.bounds.width, cell_style: { background_color: @c_navy, text_color: 'FFFFFF', font_style: :bold, size: 8.5, padding: 4 })
+    pdf.table([['RESUMEN GENERAL DE LA OFERTA']], width: pdf.bounds.width,
+                                                  cell_style: { background_color: @c_navy, text_color: 'FFFFFF', font_style: :bold, size: 8.5, padding: 4 })
     pdf.move_down 2
 
     data = [
-      ["TOTAL SERVICIOS Y MANO DE OBRA:", "$#{sprintf('%.2f', serv)}"],
-      ["TOTAL REPUESTOS Y LUBRICANTES:", "$#{sprintf('%.2f', rep)}"],
-      ["TOTAL ADICIONALES Y CONSUMIBLES:", "$#{sprintf('%.2f', adic)}"],
-      ["TOTAL GENERAL OFERTA:", "$#{sprintf('%.2f', total_general)}"]
+      ['TOTAL SERVICIOS Y MANO DE OBRA:', "$#{format('%.2f', serv)}"],
+      ['TOTAL REPUESTOS Y LUBRICANTES:', "$#{format('%.2f', rep)}"],
+      ['TOTAL ADICIONALES Y CONSUMIBLES:', "$#{format('%.2f', adic)}"],
+      ['TOTAL GENERAL OFERTA:', "$#{format('%.2f', total_general)}"]
     ]
 
     pdf.table(data, width: pdf.bounds.width, cell_style: { size: 7.5, padding: 4, border_color: 'CBD5E0' }) do |t|
@@ -282,7 +292,7 @@ class CotizacionPdfService
       t.column(1).width = pdf.bounds.width * 0.3
       t.column(1).align = :right
       t.column(1).font_style = :bold
-      
+
       t.row(3).background_color = @c_blue
       t.row(3).text_color = 'FFFFFF'
       t.row(3).size = 9
